@@ -324,6 +324,10 @@ document.addEventListener('click',e=>{if(e.target===$('dlg'))return close();cons
 render();goLocal();
 addEventListener('storage',e=>{if(e.key===LK&&!sh){try{docs=JSON.parse(e.newValue)||{}}catch{}memo={};render()}});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* sayaç: yalnızca "+1" gönderir. Kimlik, çerez, kayıt ya da cihaz bilgisi yollanmaz; cihazda sadece son sayılan gün tutulur. */
+const say=ilk=>{if(!location.hostname.endsWith('.github.io')||navigator.webdriver)return;const g=new Date(Date.now()+108e5).toISOString().slice(0,10),yolla=k=>fetch(`https://abacus.jasoncameron.dev/hit/aylik-butce-web/${k}-${g}`,{mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'}).catch(()=>{});
+ let yeni=true;try{yeni=localStorage.getItem('butce-sayac')!==g;localStorage.setItem('butce-sayac',g)}catch{}if(ilk||yeni)yolla('giris');if(yeni)yolla('cihaz')};
+say(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)say(false)});
 /* yeni sürüm denetimi: uygulama öne geldiğinde, en çok on dakikada bir */
 let lc=Date.now();document.addEventListener('visibilitychange',async()=>{if(document.hidden||Date.now()-lc<6e5)return;lc=Date.now();try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),v=t.match(/const NEWS=\[\['([\d.]+)'/)?.[1];if(v&&v!==VER)note('Yeni sürüm hazır.','Güncelle',()=>location.reload())}catch{}});
 navigator.storage?.persist?.().catch(()=>{});
