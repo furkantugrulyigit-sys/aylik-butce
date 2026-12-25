@@ -63,6 +63,12 @@ form:not([data-t=gider]) .t-gider,form:not([data-t=gelir]) .t-gelir,form:not([da
 </style>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="undo" class="link">Geri al</button></div>
 <nav aria-label="Bölümler"><div id="nav"></div></nav>
+<style>
+#tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;background:none;overflow:hidden}#tour::backdrop{background:none}
+#spot{position:fixed;border-radius:20px;box-shadow:0 0 0 4px #ffd166,0 0 0 200vmax #0b0e28c7;transition:all .3s ease}
+#tc{position:fixed;left:16px;right:16px;max-width:420px;margin:auto;background:var(--card);border-radius:24px;padding:20px 18px 16px}#tb:focus{outline:0}#tc p{margin:8px 0 16px}#tc .go{min-height:48px;margin-left:auto}#td{display:flex;gap:6px;margin-bottom:14px}#td i{flex:1;height:5px;border-radius:3px;background:var(--soft)}#td .y{background:#f5b52e}
+</style>
+<dialog id="tour" aria-labelledby="tb"><div id="spot"></div><div id="tc"><div id="td" aria-hidden="true"></div><h2 id="tb" tabindex="-1"></h2><p id="tx"></p><div class="row"><button class="out" data-tr="0" id="ts">Turu geç</button><button class="out" data-tr="-1" id="tp">Geri</button><button class="go" data-tr="1" id="tn">İleri</button></div></div></dialog>
 <dialog id="dlg" aria-labelledby="dt"><form id="fm" novalidate></form></dialog>
 
 <script id="engine">
@@ -97,7 +103,7 @@ const today=()=>{const d=new Date;return mk(d.getFullYear(),d.getMonth()+1)+'-'+
 const CAT={gider:['Market','Akaryakıt','Yeme içme','Fatura','Ulaşım','Çocuk','Sağlık','Giyim','Ev','Eğitim','Eğlence','Kira','Taksit','Sigorta','Kredi kartı (toplam)','Diğer'],gelir:['Eş maaşı','Kira geliri','Ek iş','Prim','Hediye','Diğer gelir'],yatirim:['BES','Altın','Döviz','Hisse / fon','Mevduat','Diğer yatırım']};
 const KIND={brut:['Brüt maaş','Vergi ve kesintiler düşülerek net hesaplanır'],net:['Net maaş','Her ay aynı net tutar yansır'],el:['Manuel giriş','Her ayın tutarı ayrı girilir']};
 /* Yenilikler: her güncellemede en üste yeni sürüm eklenir */
-const NEWS=[['1.1','25 Aralık 2026',['Tazminat ve primler eklendi: dil primi, şeflik tazminatı, vardiya primi ve diğerleri brüt olarak girilebilir.','Her tazminat için “Çift maaşa ekle” seçeneği var. İşaretlenmeyenler çift maaş ayında iki katına çıkmaz.','Aydan aya değişen primler, ilgili ayın maaşına dokunarak yalnızca o ay için değiştirilebilir.','“Brüt maaşı değiştir” düğmesi eklendi. Yanlış girilen maaş kolayca düzeltilebilir.']],['1.0','25 Aralık 2026',['İlk sürüm: brütten nete maaş hesabı, sabit kalemler, harcama takibi ve raporlar.']]],VER=NEWS[0][0];
+const NEWS=[['1.2','25 Aralık 2026',['Uygulama turu eklendi. Raporlar sekmesinden istediğin zaman açabilirsin.','Tazminat ve primler bölümü daha görünür bir yere taşındı.','Yeni sürüm çıktığında uygulama içinde uyarı gösterilir.']],['1.1','25 Aralık 2026',['Tazminat ve primler eklendi: dil primi, şeflik tazminatı, vardiya primi ve diğerleri brüt olarak girilebilir.','Her tazminat için “Çift maaşa ekle” seçeneği var. İşaretlenmeyenler çift maaş ayında iki katına çıkmaz.','Aydan aya değişen primler, ilgili ayın maaşına dokunarak yalnızca o ay için değiştirilebilir.','“Brüt maaşı değiştir” düğmesi eklendi. Yanlış girilen maaş kolayca düzeltilebilir.']],['1.0','25 Aralık 2026',['İlk sürüm: brütten nete maaş hesabı, sabit kalemler, harcama takibi ve raporlar.']]],VER=NEWS[0][0];
 const seen=()=>{if(ready&&cfg().seen!==VER){edit('ayar',d=>{d.seen=VER});prev=null}};
 const TN={gelir:'Gelir',gider:'Gider',yatirim:'Yatırım'};
 const TABS=[['ozet','Özet','<path d="M3 11l9-7 9 7v9H3zM9 20v-6h6v6"/>'],['maas','Maaş','<path d="M3 6h18v12H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5M6 9h0M18 15h0"/>'],['sabit','Sabitler','<path d="M5 4h14v16H5zM5 9h14M9 2v4M15 2v4M9 14l2 2 4-4"/>'],['rapor','Raporlar','<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>']];
@@ -199,7 +205,7 @@ sabit(){const X=cfg().fix||[],now=cur(),val=f=>f.h.filter(h=>h.f<=now).at(-1)?.a
  hero('Her ay ödenen sabit gider',tl(T('gider')),'Her aya kendiliğinden yansır');
  const g=t=>{const a=X.filter(f=>f.t===t);return `<section><div class="row sp"><h2>${{gelir:'Sabit gelirler',gider:'Sabit giderler',yatirim:'Sabit yatırımlar'}[t]}</h2><button class="out" data-o="add" data-a="${t}||1">Ekle</button></div>${a.map(f=>li('sabit',f.id,esc(f.n),f.to&&f.to<now?`${ml(f.to)} ayında sona erdi`:f.h[0].f>now?`${ml(f.h[0].f)} ayında başlıyor`:f.to?`Son ödeme ${ml(f.to)}`:'Süresiz',tl(val(f)),ic(f.k,t))).join('')||none({gelir:'Eş maaşı, kira geliri gibi düzenli gelirler.',gider:'Kira, taksit gibi düzenli ödemeler.',yatirim:'BES, altın gibi düzenli birikimler.'}[t])}</section>`};
  return g('gider')+g('gelir')+g('yatirim')},
-rapor(){const foot=`<section><h2>Yedekleme</h2><p class="dim" style="margin-top:6px">${LN} Ara sıra yedek almanı öneririz.</p><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="out" data-cp>Raporu kopyala</button><button class="out" data-o="yedek">Verileri yedekle veya geri yükle</button></div></section><section><button class="li" data-o="yeni"><span>Yenilikler<small>Güncellemelerde neler değişti</small></span><b>Sürüm ${VER}</b></button></section>`;
+rapor(){const foot=`<section><h2>Yedekleme</h2><p class="dim" style="margin-top:6px">${LN} Ara sıra yedek almanı öneririz.</p><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="out" data-cp>Raporu kopyala</button><button class="out" data-o="yedek">Verileri yedekle veya geri yükle</button></div></section><section><button class="li" data-tr="s"><span>Uygulama turu<small>Kısa kullanım tanıtımı</small></span><b>Başlat</b></button><button class="li" data-o="yeni"><span>Yenilikler<small>Güncellemelerde neler değişti</small></span><b>Sürüm ${VER}</b></button></section>`;
  if(mode==='yil'){const y=mp(m)[0],av=avgVar(),now=cur(),R=AY.map((_,i)=>{const x=mk(y,i+1);return month(x,x>now&&!mdoc(x).v?.some(e=>e.t==='gider')?av:0)}).filter(r=>r.live),mx=Math.max(1,...R.map(r=>Math.max(r.gel,r.gid+r.yat))),K=sum(R,r=>r.kal);
   hero(K<0?'Yıl sonu tahmini açık':R.some(r=>r.x>now)?'Yıl sonu tahmini kalan':'Yıl toplamı kalan',tl(Math.abs(K)),'',mover(y,-12,12));
   let c=0;const k=n=>Math.round(n/1000).toLocaleString('tr-TR');
@@ -210,7 +216,22 @@ rapor(){const foot=`<section><h2>Yedekleme</h2><p class="dim" style="margin-top:
  return seg()+`<section><h2>${vr?`En yüksek değişken gider: ${esc(vr[0])}`:'Aylık görünüm'}</h2><div class="two">${[['Giderin gelire oranı',pct(M.gid)],['Yatırım oranı',pct(M.yat)],['Kalan',tl(M.kal)],['Kredi kartı ile',tl(kk)]].map(([a,b])=>`<div>${a}<span class="big">${b}</span></div>`).join('')}</div></section>
  <section><h2>Kategorilere göre gider</h2>${E.length?`<div class="bars">${E.map(([k,a])=>{const d=a-(B[k]||0);return `<div><p><span>${esc(k)}${cmp&&d?` <span class="dim">${d>0?'+':'−'}${tl(Math.abs(d))}</span>`:''}</span><b class="num">${tl(a)}</b></p><i><s style="width:${a/mx*100}%"></s></i></div>`}).join('')}</div>${cmp?'<p class="dim" style="margin-top:12px">Yanındaki fark, önceki aya göredir.</p>':''}`:'<p class="dim" style="margin-top:8px">Bu ay için gider kaydı yok.</p>'}</section>`+foot}
 };
-const render=()=>{paint();$('main').innerHTML=V[tab]();const b=TABS.map(([t,n,i])=>`<button data-t="${t}" ${t===tab?'aria-current="page"':''}><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${i}</svg>${n}</button>`);b.splice(2,0,`<button id="fab" data-o="add" data-a="gider||" aria-label="Yeni kayıt" ${ready?'':'disabled'}>${svg(IC.arti)}</button>`);$('nav').innerHTML=b.join('')};
+const render=()=>{paint();if(ready&&ti<0&&!cfg().tour&&!Object.keys(docs).length)return tour();$('main').innerHTML=V[tab]();const b=TABS.map(([t,n,i])=>`<button data-t="${t}" ${t===tab?'aria-current="page"':''}><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${i}</svg>${n}</button>`);b.splice(2,0,`<button id="fab" data-o="add" data-a="gider||" aria-label="Yeni kayıt" ${ready?'':'disabled'}>${svg(IC.arti)}</button>`);$('nav').innerHTML=b.join('')};
+
+/* uygulama turu */
+const TOUR=[[[],'Aylık bütçeye hoş geldin','Maaşını, giderlerini ve ay sonunda kalan tutarı tek yerden takip edebilirsin. Kısa tur yarım dakika sürer.'],
+[['.op','nav [data-t=maas]'],'Maaşını tanımla','Brüt maaşını gir, her ayın net tutarı hesaplansın. THY çalışanları için çift maaş seçeneği vardır. Tazminat, prim ve zam oranları Maaş sekmesinden eklenir.'],
+[['.qk'],'Harcamalarını ekle','Bir simgeye dokun, tutarı yaz ve kaydet.'],
+[['#fab'],'Diğer kayıtlar','Gelir, yatırım ve listede olmayan giderleri artı düğmesiyle ekleyebilirsin.'],
+[['nav [data-t=sabit]'],'Sabit kalemler','Kira, taksit, eş maaşı gibi düzenli tutarları bir kez gir. Her aya kendiliğinden yansır.'],
+[['nav [data-t=rapor]'],'Raporlar ve yedekleme','Harcama dağılımını ve yıl sonu tahminini burada görürsün. Kayıtların bu cihazda saklandığı için ara sıra yedek almanı öneririz.']];
+let ti=-1;const place=()=>{if(ti<0)return;const e=TOUR[ti][0].map(q=>document.querySelector(q)).find(Boolean),c=$('tc').style,k=$('spot').style;if(e&&!e.closest('nav'))e.scrollIntoView({block:'center'});const b=e?.getBoundingClientRect(),H=innerHeight;
+ if(!b){Object.assign(k,{left:'50%',top:'50%',width:0,height:0,opacity:1});c.top='50%';c.bottom='auto';c.transform='translateY(-50%)';return}
+ c.transform='';Object.assign(k,{left:b.left-6+'px',top:b.top-6+'px',width:b.width+12+'px',height:b.height+12+'px'});const h=$('tc').offsetHeight;if(b.top>h+30){c.top='auto';c.bottom=H-b.top+22+'px'}else{c.top=Math.min(b.bottom+22,H-h-12)+'px';c.bottom='auto'}};
+const step=i=>{ti=i;const[,a,b]=TOUR[i],n=TOUR.length;$('td').innerHTML=TOUR.map((_,j)=>`<i class="${j<=i?'y':''}"></i>`).join('');$('tb').textContent=a;$('tx').textContent=b;$('tp').hidden=!i;$('ts').hidden=i===n-1;$('tn').textContent=i?i===n-1?'Başla':'İleri':'Tura başla';if(!$('tour').open)$('tour').showModal();place();$('tb').focus({preventScroll:true})};
+const tour=()=>{tab='ozet';ti=0;render();step(0)};
+const endTour=()=>{if(ti<0)return;ti=-1;if($('tour').open)$('tour').close();scrollTo(0,0);if(!cfg().tour){edit('ayar',d=>{d.tour=1});prev=null}};
+$('tour').addEventListener('close',endTour);addEventListener('resize',place);
 
 /* formlar */
 const money=t=>{t=String(t).replace(/[^\d.,]/g,'');t=t.includes(',')?t.replace(/\./g,'').replace(',','.'):/^\d+\.\d{1,2}$/.test(t)?t:t.replace(/\./g,'');return Math.round(parseFloat(t)*100)/100};
@@ -290,13 +311,15 @@ $('fm').onsubmit=e=>{e.preventDefault();if(!ready||!sh)return;const s=sh,q=Objec
 const report=()=>{const M=month(m);return[`${ml(m)} bütçe raporu`,`Gelir: ${tl(M.gel)}`,`Sabit gider: ${tl(M.sab)}`,`Değişken gider: ${tl(M.deg)}`,`Yatırım: ${tl(M.yat)}`,`Kalan: ${tl(M.kal)}`,'',...Object.entries(cats(m,1)).sort((a,b)=>b[1]-a[1]).map(([k,a])=>`${k}: ${tl(a)}`)].join('\n')};
 const copy=async(b,t)=>{const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Kopyalandı'}catch{b.textContent='Kopyalanamadı'}setTimeout(()=>b.textContent=o,1800)};
 document.addEventListener('click',e=>{if(e.target===$('dlg'))return close();const b=e.target.closest('button');if(!b||b.disabled)return;const x=b.dataset;
- if(x.t){tab=x.t;render();scrollTo(0,0)}else if(x.mv){m=madd(m,+x.mv);render()}else if(x.md){mode=x.md;render()}else if(x.o){if(ready)open(x.o,x.a)}
+ if(x.tr){const n=x.tr==='s'?tour():x.tr==='0'||ti+ +x.tr>=TOUR.length?endTour():step(ti+ +x.tr)}else if(x.t){tab=x.t;render();scrollTo(0,0)}else if(x.mv){m=madd(m,+x.mv);render()}else if(x.md){mode=x.md;render()}else if(x.o){if(ready)open(x.o,x.a)}
  else if('x'in x)close();else if('del'in x){sh.o.del();close()}else if('sn'in x)seen();else if('cp'in x)copy(b,report());else if('bk'in x)copy(b,JSON.stringify(docs));else if('dl'in x){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(docs)],{type:'application/json'}));a.download='aylik-butce-yedek-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}});
 
 /* veri: yalnızca bu cihazda (localStorage) */
 render();goLocal();
 addEventListener('storage',e=>{if(e.key===LK&&!sh){try{docs=JSON.parse(e.newValue)||{}}catch{}memo={};render()}});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* yeni sürüm denetimi: uygulama öne geldiğinde, en çok on dakikada bir */
+let lc=Date.now();document.addEventListener('visibilitychange',async()=>{if(document.hidden||Date.now()-lc<6e5)return;lc=Date.now();try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),v=t.match(/const NEWS=\[\['([\d.]+)'/)?.[1];if(v&&v!==VER)note('Yeni sürüm hazır.','Güncelle',()=>location.reload())}catch{}});
 navigator.storage?.persist?.().catch(()=>{});
 }
 </script></body></html>
